@@ -212,7 +212,7 @@ jobs:
           "@ | Set-Content 'artifacts/release-notes.md'
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           # Tag the commit that was built. Without this a new tag lands on the default branch.
           target_commitish: ${{ github.sha }}
