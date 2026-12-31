@@ -5,6 +5,7 @@ using CodeLogic.Core.Events;
 using CodeLogic.Core.Localization;
 using CodeLogic.Core.Logging;
 using CodeLogic.Core.Utilities;
+using CodeLogic.Framework.Application.Plugins.Secure;
 using CodeLogic.Framework.Libraries;
 
 namespace CodeLogic.Framework.Application.Plugins;
@@ -28,7 +29,7 @@ namespace CodeLogic.Framework.Application.Plugins;
 /// <see cref="OnPluginUnloaded"/> handlers run after the lock is released and may call lifecycle methods.</item>
 /// </list>
 /// </remarks>
-public sealed class PluginManager : IAsyncDisposable
+public sealed partial class PluginManager : IAsyncDisposable
 {
     private readonly IEventBus _eventBus;
     private readonly PluginOptions _options;
@@ -176,7 +177,7 @@ public sealed class PluginManager : IAsyncDisposable
         var previousFlow = MarkFlow(await AcquireLifecycleAsync().ConfigureAwait(false));
         try
         {
-            if (_plugins.ContainsKey(manifest.Id))
+            if (IsIdTaken(manifest.Id, secure: false) || IsSecureStarting(manifest.Id))
             {
                 Console.WriteLine($"  ! Plugin '{manifest.Name}' already registered");
                 return;
@@ -248,20 +249,32 @@ public sealed class PluginManager : IAsyncDisposable
 
     /// <summary>Unloads and reloads a plugin from disk.</summary>
     /// <exception cref="InvalidOperationException">The plugin is not loaded.</exception>
+    /// <remarks>
+    /// A secure plugin is checked and approved again first. When its new version doesn't start, the old one is started
+    /// again and this method throws <see cref="InvalidOperationException"/>.
+    /// </remarks>
     public async Task ReloadPluginAsync(string pluginId)
     {
         LoadedPlugin? unloaded = null;
         string? loadedId;
+        Exception? rolledBack = null;
         var previousFlow = MarkFlow(await AcquireLifecycleAsync().ConfigureAwait(false));
         try
         {
             if (!_plugins.TryGetValue(pluginId, out var loaded))
                 throw new InvalidOperationException($"Plugin '{pluginId}' not loaded");
 
-            var path = loaded.AssemblyPath;
-            unloaded = await UnloadCoreAsync(pluginId).ConfigureAwait(false);
-            await Task.Delay(200).ConfigureAwait(false); // brief pause for file system
-            loadedId = await LoadCoreAsync(path).ConfigureAwait(false);
+            if (loaded.Instance is SecurePlugin secure)
+            {
+                (unloaded, loadedId, rolledBack) = await ReloadSecureCoreAsync(secure).ConfigureAwait(false);
+            }
+            else
+            {
+                var path = loaded.AssemblyPath;
+                unloaded = await UnloadCoreAsync(pluginId).ConfigureAwait(false);
+                await Task.Delay(200).ConfigureAwait(false); // brief pause for file system
+                loadedId = await LoadCoreAsync(path).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -270,6 +283,7 @@ public sealed class PluginManager : IAsyncDisposable
         }
 
         NotifyLoaded(loadedId);
+        if (rolledBack is not null) throw rolledBack;
     }
 
     // ── Accessors ────────────────────────────────────────────────────────────
@@ -302,6 +316,7 @@ public sealed class PluginManager : IAsyncDisposable
     {
         PluginLoadContext? loadCtx = null;
         IPlugin? plugin = null;
+        PluginContext? ctx = null;
         var startEntered = false;
         string? pluginId = null;
 
@@ -323,7 +338,10 @@ public sealed class PluginManager : IAsyncDisposable
                     $"Plugin '{manifest.Id}' is already loaded from '{existing.AssemblyPath}'. " +
                     "Unload it first or use ReloadPluginAsync.");
 
-            var ctx = CreateContext(manifest.Id, pluginPath);
+            if (IsIdTaken(manifest.Id, secure: false) || IsSecureStarting(manifest.Id))
+                throw new InvalidOperationException($"Plugin ID '{manifest.Id}' is used by a secure plugin.");
+
+            ctx = CreateContext(manifest.Id, pluginPath);
 
             // Full 4-phase lifecycle
             await plugin.OnConfigureAsync(ctx).ConfigureAwait(false);
@@ -355,6 +373,7 @@ public sealed class PluginManager : IAsyncDisposable
         catch (Exception ex)
         {
             await CleanupFailedLoadAsync(plugin, loadCtx, startEntered, pluginId ?? pluginPath).ConfigureAwait(false);
+            ctx?.Commands?.Dispose();
 
             _eventBus.Publish(new PluginFailedEvent(pluginId ?? Path.GetFileName(pluginPath), pluginPath, ex));
             RaiseError(pluginPath, ex);
@@ -408,6 +427,9 @@ public sealed class PluginManager : IAsyncDisposable
         // Cleanup runs whatever the unload hook did.
         try { loaded.Instance.Dispose(); }
         catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); }
+
+        // Its commands and subscriptions would keep the plugin in memory.
+        loaded.Context?.Commands?.Dispose();
 
         try { loaded.LoadContext.Unload(); }
         catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); }
@@ -590,7 +612,7 @@ public sealed class PluginManager : IAsyncDisposable
 
         var fullPath = Path.GetFullPath(filePath);
         var plugin = _plugins.Values.FirstOrDefault(p =>
-            !p.IsInProcess && PathComparison.Comparer.Equals(Path.GetFullPath(p.AssemblyPath), fullPath));
+            !p.IsInProcess && !p.IsSecure && PathComparison.Comparer.Equals(Path.GetFullPath(p.AssemblyPath), fullPath));
         if (plugin == null) return;
 
         Console.WriteLine($"  ~ Hot-reload: {Path.GetFileName(filePath)}");
@@ -633,7 +655,8 @@ public sealed class PluginManager : IAsyncDisposable
             {
                 Reloaded = () => _eventBus.Publish(new LocalizationReloadedEvent(pluginId))
             },
-            Events                = _eventBus
+            Events                = _eventBus,
+            Commands              = Commands.OpenTrusted(pluginId)
         };
     }
 
@@ -716,6 +739,7 @@ public sealed class PluginManager : IAsyncDisposable
         {
             unloaded = await UnloadAllCoreAsync().ConfigureAwait(false);
             _disposed = true;
+            Commands.Dispose();
         }
         finally { ExitLifecycle(previousFlow); }
 

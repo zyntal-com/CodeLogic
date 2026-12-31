@@ -50,4 +50,19 @@ public sealed class PluginOptions
     /// assemblies from another plugin's load context.
     /// </remarks>
     public ISet<string> SharedAssemblies { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Folder for the approved copies, storage and logs of secure plugins. Only the application's account should have
+    /// access. <see langword="null"/> (default) means <c>Plugins.Secure</c> next to the plugins directory.
+    /// </summary>
+    public string? SecureDirectory { get; set; }
+
+    /// <summary>The dotnet program that runs secure plugins. Only needed for self-contained applications.</summary>
+    public string? DotnetPath { get; set; }
+
+    /// <summary>
+    /// When set, every secure plugin must be signed. Gets the plugin ID and key ID, and returns the publisher's public key
+    /// or <see langword="null"/> to refuse. Return a new instance each time; it's disposed after use.
+    /// </summary>
+    public Func<string, string, System.Security.Cryptography.ECDsa?>? TrustedPublisher { get; set; }
 }

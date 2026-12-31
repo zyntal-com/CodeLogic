@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The process a secure plugin runs in. Embedded in CodeLogic.dll, which it finds next to itself at run time,
+       so it has no reference to CodeLogic (that would be circular). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

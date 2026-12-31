@@ -4,3 +4,5 @@
   href: application.md
 - name: Plugins
   href: plugins.md
+- name: Secure plugins (preview)
+  href: secure-plugins.md
