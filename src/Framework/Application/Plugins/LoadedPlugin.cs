@@ -30,4 +30,10 @@ public sealed class LoadedPlugin
 
     /// <summary>True for a plugin registered with <see cref="PluginManager.RegisterInProcessPluginAsync"/> (no own load context, never hot-reloaded).</summary>
     public bool IsInProcess { get; init; }
+
+    /// <summary>
+    /// True for a plugin loaded with <see cref="PluginManager.LoadSecureAsync"/>. It runs in its own process:
+    /// <see cref="Instance"/> is a <see cref="Secure.SecurePlugin"/>, not the plugin's own class.
+    /// </summary>
+    public bool IsSecure { get; init; }
 }

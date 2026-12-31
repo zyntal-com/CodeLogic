@@ -9,6 +9,16 @@ published before that were built with .NET 11 release candidates; everything bel
 [Migrating to 5.0](docs/articles/migrating-to-5.md) before upgrading. The 4.x line (.NET 10)
 continues on the `support/4.x` branch (published from `release/4.x`).
 
+### Added (unreleased)
+
+- **Secure plugins (preview).** `PluginManager.LoadSecureAsync` runs a plugin in its own process, locked down by the
+  operating system, with only the access the application grants. It's listed, health-checked, reloaded and unloaded like
+  any other plugin. Windows x64 and Linux. Existing plugins are unchanged. See
+  [Secure plugins](docs/Framework/secure-plugins.md).
+- **Plugin commands.** `PluginManager.Commands` and `PluginContext.Commands`: typed calls between the application, normal
+  plugins and secure plugins, removed automatically when a plugin unloads.
+- `PortablePlugin` and `InProcessPlugin<T>`: one plugin class that loads as a normal or a secure plugin.
+
 ### Breaking
 
 - **Libraries are disposed.** `StopAsync()` and `ResetAsync()` now dispose every library after stopping it, once, in reverse dependency order: `DisposeAsync()` when the library implements `IAsyncDisposable`, otherwise `Dispose()`. Libraries that failed or never started are disposed too. Before, `ILibrary` required `IDisposable` but the framework never called it. Make `Dispose` safe after `OnStopAsync`. New `LibraryManager.DisposeLibrariesAsync()` and `LoadedLibrary.IsDisposed`; `LibraryManager.Dispose()` disposes the libraries not disposed yet.

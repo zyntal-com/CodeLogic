@@ -68,4 +68,11 @@ public sealed class PluginContext
     /// The shared framework event bus. Plugins share the same event bus as libraries and the application.
     /// </summary>
     public required IEventBus Events { get; init; }
+
+    /// <summary>
+    /// Typed commands shared with the application and other plugins. Everything registered here is removed when the
+    /// plugin unloads. Set for plugins loaded by <see cref="PluginManager"/>; a context you create yourself has none
+    /// unless you set it with <see cref="PluginCommandRegistry.OpenTrusted"/>.
+    /// </summary>
+    public PluginSession? Commands { get; init; }
 }

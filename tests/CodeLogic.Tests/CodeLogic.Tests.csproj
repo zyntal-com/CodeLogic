@@ -19,6 +19,9 @@
     <!-- Built first, never referenced: PluginManagerTests load copies of its output folder as a real plugin. -->
     <ProjectReference Include="../CodeLogic.Tests.PluginFixture/CodeLogic.Tests.PluginFixture.csproj"
                       ReferenceOutputAssembly="false" Private="false" />
+    <!-- The probe is referenced for its request types only. Secure plugins always run from their own copy. -->
+    <ProjectReference Include="../CodeLogic.Tests.Probe.Plugin/CodeLogic.Tests.Probe.Plugin.csproj" />
+    <ProjectReference Include="../CodeLogic.Tests.Records.Plugin/CodeLogic.Tests.Records.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <Target Name="CopyPluginFixture" AfterTargets="Build">
     <ItemGroup>
@@ -27,5 +30,9 @@
     <Copy SourceFiles="@(_PluginFixtureFiles)"
           DestinationFiles="@(_PluginFixtureFiles->'$(OutDir)plugin-fixture/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)../CodeLogic.Tests.Probe.Plugin/bin/$(Configuration)/$(TargetFramework)/CodeLogic.Tests.Probe.Plugin.dll"
+          DestinationFolder="$(OutDir)plugin-fixtures/CodeLogic.Tests.Probe.Plugin" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)../CodeLogic.Tests.Records.Plugin/bin/$(Configuration)/$(TargetFramework)/CodeLogic.Tests.Records.Plugin.dll"
+          DestinationFolder="$(OutDir)plugin-fixtures/CodeLogic.Tests.Records.Plugin" SkipUnchangedFiles="true" />
   </Target>
 </Project>

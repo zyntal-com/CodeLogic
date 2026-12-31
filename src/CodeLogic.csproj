@@ -49,13 +49,21 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>framework;modular;lifecycle;libraries;plugins;dotnet</PackageTags>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
-    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <!-- Only used by the Windows launcher for secure plugins. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.nuget.md" Pack="true" PackagePath="/" />
     <None Include="../LICENSE" Pack="true" PackagePath="/" />
     <None Include="../CHANGELOG.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- Secure plugins: the worker program and the Linux launcher travel inside CodeLogic.dll. -->
+  <ItemGroup>
+    <ProjectReference Include="../worker/CodeLogic.PluginWorker.csproj" ReferenceOutputAssembly="false" PrivateAssets="all"
+                      OutputItemType="EmbeddedResource" LogicalName="SecurePlugins.CodeLogic.PluginWorker.dll" />
+    <EmbeddedResource Include="Framework/Application/Plugins/Secure/linux/launcher.c" LogicalName="SecurePlugins.launcher.c" />
+    <EmbeddedResource Include="../artifacts/launcher/launcher-*" LogicalName="SecurePlugins.%(Filename)" />
   </ItemGroup>
   <!--
     Populate PackageReleaseNotes from CHANGELOG.md so the "Release Notes" section on

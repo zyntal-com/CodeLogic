@@ -54,6 +54,16 @@ dotnet run -c Release --project benchmarks/CodeLogic.Benchmarks -- --filter '*' 
   2. In CodeLogic.Libs, build with
      `-p:CodeLogicFromNuGet=true -p:CodeLogicPackageVersion=5.0.0-local.1 "-p:RestoreAdditionalProjectSources=<feed>"`.
 
+## Secure plugins
+
+- All plugin code lives in this repository, in `src/Framework/Application/Plugins`. It never goes into CodeLogic.Libs or a
+  separate package.
+- `worker/` is the small program a secure plugin runs in. It's embedded in `CodeLogic.dll`, together with the Linux
+  launcher source and, when `build/build-launchers.sh` was run first, the compiled launchers.
+- The tests start real workers on Windows x64. On Linux, set `CODELOGIC_SECURE_TESTS=1` and use an ordinary account with a
+  systemd user session. Run both before changing `Secure/`.
+- `tests/CodeLogic.Tests.Probe.Plugin` is a hostile plugin. When you find a new way out of the sandbox, add it there first.
+
 ## Strong-name signing
 
 Every assembly in CodeLogic and CodeLogic.Libs is strong-named with one key pair, public key token

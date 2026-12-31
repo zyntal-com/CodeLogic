@@ -4,6 +4,9 @@ Plugins are hot-loadable components managed by the consuming application. Unlike
 
 ---
 
+> Plugins on this page are trusted: they run inside the application and can do everything it can. For code you don't
+> fully trust, see [Secure plugins](secure-plugins.md).
+
 ## IPlugin Interface
 
 ```csharp

@@ -24,3 +24,6 @@ BenchmarkDotNet.Artifacts/
 # Strong-name keys: only the public key is committed; the private key lives in the CL_STRONG_NAME_KEY secret.
 *.snk
 !build/codelogic.public.snk
+
+# Linux launchers made by build/build-launchers.sh
+artifacts/
